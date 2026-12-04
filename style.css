@@ -201,9 +201,11 @@ h1 {
 
 /* One small forecast card */
 .forecast-card {
+  min-width: 0;
   padding: 12px 8px;
   text-align: center;
   font-size: 0.85rem;
+  overflow-wrap: anywhere;
   background: #fff;
   border-radius: var(--radius);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -219,4 +221,11 @@ h1 {
   direction: ltr;
   unicode-bidi: isolate;
   display: inline-block;
+}
+
+/* Narrow screens (under 600px, like phones): stack the forecast cards in one column */
+@media (max-width: 599px) {
+  #forecast {
+    grid-template-columns: 1fr;
+  }
 }
