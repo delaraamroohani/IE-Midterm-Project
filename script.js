@@ -53,6 +53,39 @@ function createWeatherIcon(info, isDay = 1) {
   return img;
 }
 
+// Saved data younger than this (30 minutes, in milliseconds) is shown without a new request
+const CACHE_MAX_AGE_MS = 30 * 60 * 1000;
+
+// Build the storage key from the coordinates, not from the typed text
+function getCacheKey(place) {
+  return "weather:" + place.latitude + "," + place.longitude;
+}
+
+// Read a saved entry { savedAt, data } from localStorage
+function readCache(key) {
+  try {
+    const text = localStorage.getItem(key);
+    return text ? JSON.parse(text) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Save the weather data together with the time it was received
+function saveCache(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data: data }));
+  } catch (error) {
+  }
+}
+
+// Build the on-page note shown when the data came from the cache
+function describeCacheAge(savedAt) {
+  const minutes = Math.floor((Date.now() - savedAt) / 60000);
+  const when = minutes === 0 ? "کمتر از یک دقیقه" : minutes + " دقیقه";
+  return "داده از حافظه‌ی موقت آمده و " + when + " پیش گرفته شده است.";
+}
+
 // Ask geocoding API for places matching the name - returns an array (empty if none)
 async function searchCity(name) {
   // encodeURIComponent makes Persian letters and spaces safe inside a URL
@@ -149,18 +182,32 @@ function describePlace(place) {
     .join("، ");
 }
 
-// Called when a city is chosen (by the list, or automatically when there is one result)
+// Called when a city is chosen: use fresh cached data if there is any, otherwise ask the API
 async function selectCity(place) {
   cityList.innerHTML = "";
   showMessage("");
   setLoading(true);
 
   try {
-    const weather = await fetchWeather(place.latitude, place.longitude);
+    const key = getCacheKey(place);
+    const cached = readCache(key);
+    let weather;
 
-    renderCurrentWeather(place, weather);
-    renderForecast(weather);
+    if (cached && Date.now() - cached.savedAt < CACHE_MAX_AGE_MS) {
+      // Fresh enough: no request, and tell the user where the data came from
+      weather = cached.data;
+      renderCurrentWeather(place, weather);
+      renderForecast(weather);
+      showMessage(describeCacheAge(cached.savedAt));
+    } else {
+      // Missing or too old: fetch new data and replace the saved copy
+      weather = await fetchWeather(place.latitude, place.longitude);
+      saveCache(key, weather);
+      renderCurrentWeather(place, weather);
+      renderForecast(weather);
+    }
   } finally {
+    // Re-enable the button whether the request worked or not
     setLoading(false);
   }
 }
