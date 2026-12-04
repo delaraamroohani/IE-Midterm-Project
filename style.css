@@ -1,0 +1,98 @@
+/* Colours and size values */
+:root {
+  --bg: #eef3f8;
+  --text: #1f2937;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --error: #b91c1c;
+  --radius: 12px;
+}
+
+/* Include padding and border in element widths which help avoid horizontal scrolling */
+* {
+  box-sizing: border-box;
+}
+
+/* Page background, text color and font */
+body {
+  margin: 0;
+  padding: 24px 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+  line-height: 1.6;
+}
+
+/* Center the title */
+h1 {
+  text-align: center;
+  margin: 0 0 24px;
+}
+
+/* Search form: input and button side by side, centered, limited width */
+#search-form {
+  display: flex;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto 16px;
+}
+
+/* Text box grows to fill the remaining space next to the button */
+#city-input {
+  flex: 1;
+  padding: 10px 14px;
+  font-size: 1rem;
+  font-family: inherit;
+  border: 2px solid #cbd5e1;
+  border-radius: var(--radius);
+}
+
+/* Highlight the input while the user is typing in it */
+#city-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+/* Search button look */
+#search-button {
+  padding: 10px 20px;
+  font-size: 1rem;
+  font-family: inherit;
+  color: #fff;
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* Darker button color when the mouse is over it (only while it is enabled) */
+#search-button:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+/* Disabled look while waiting for a response */
+#search-button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* Message area: centered text; an empty message takes no visible space */
+#message {
+  max-width: 480px;
+  margin: 0 auto 16px;
+  text-align: center;
+  min-height: 1.6em;
+}
+
+/* Error variant: JavaScript will add this class to #message when something fails */
+#message.error {
+  color: var(--error);
+}
+
+/* City list: remove bullets and default spacing */
+#city-list {
+  list-style: none;
+  max-width: 480px;
+  margin: 0 auto 16px;
+  padding: 0;
+}
