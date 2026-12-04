@@ -177,3 +177,46 @@ h1 {
   margin: 16px 0 0;
   padding: 0;
 }
+
+/* Weather pictures: fixed size so they fit inside both card types */
+.weather-icon {
+  width: 56px;
+  height: 56px;
+}
+
+/* In the big card the picture is larger */
+.current-icon .weather-icon {
+  width: 100px;
+  height: 100px;
+}
+
+/* Forecast area: seven equal columns (Step 8 will make this responsive) */
+#forecast {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* One small forecast card */
+.forecast-card {
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 0.85rem;
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Weekday name at the top of each forecast card */
+.forecast-day {
+  font-weight: bold;
+}
+
+/* Numbers with units keep left-to-right order, so "-3.2°C" is not scrambled in an rtl page */
+.num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
