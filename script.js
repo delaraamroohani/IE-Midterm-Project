@@ -4,6 +4,7 @@ const cityInput = document.getElementById("city-input");
 const searchButton = document.getElementById("search-button");
 const messageBox = document.getElementById("message");
 const cityList = document.getElementById("city-list");
+const currentSection = document.getElementById("current-weather");
 
 // Show message in the page's message area (isError adds red style)
 function showMessage(text, isError = false) {
@@ -14,6 +15,41 @@ function showMessage(text, isError = false) {
 // Enable or disable search button so the user can't send two requests at once
 function setLoading(isLoading) {
   searchButton.disabled = isLoading;
+}
+
+// The weather-code table (WMO codes). 
+const WEATHER_GROUPS = [
+  { codes: [0], text: "صاف", icon: "01" },
+  { codes: [1, 2], text: "کمی ابری", icon: "02" },
+  { codes: [3], text: "ابری", icon: "03" },
+  { codes: [45, 48], text: "مه", icon: "50" },
+  { codes: [51, 53, 55, 56, 57], text: "نم نم باران", icon: "09" },
+  { codes: [61, 63, 65, 66, 67], text: "باران", icon: "10" },
+  { codes: [71, 73, 75, 77], text: "برف", icon: "13" },
+  { codes: [80, 81, 82], text: "رگبار باران", icon: "09" },
+  { codes: [85, 86], text: "رگبار برف", icon: "13" },
+  { codes: [95, 96, 99], text: "رعد و برق", icon: "11" }
+];
+
+// Turn a weather code into { text, icon }
+function getWeatherInfo(code) {
+  const group = WEATHER_GROUPS.find(function (g) {
+    return g.codes.includes(code);
+  });
+  return group || { text: "نامشخص", icon: "" };
+}
+
+// Build an <img> for a weather group
+function createWeatherIcon(info, isDay = 1) {
+  // Unknown code: no image exists, so show a plain symbol
+  if (!info.icon) {
+    return document.createTextNode("❓");
+  }
+  const img = document.createElement("img");
+  img.src = "https://openweathermap.org/img/wn/" + info.icon + (isDay ? "d" : "n") + "@2x.png";
+  img.alt = info.text;
+  img.className = "weather-icon";
+  return img;
 }
 
 // Ask geocoding API for places matching the name - returns an array (empty if none)
@@ -31,6 +67,51 @@ async function searchCity(name) {
   return data.results || [];
 }
 
+// Ask the forecast API for the current weather and 7-day forecast of a coordinate pair
+async function fetchWeather(latitude, longitude) {
+  const url =
+    "https://api.open-meteo.com/v1/forecast?latitude=" + latitude +
+    "&longitude=" + longitude +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&timezone=auto&forecast_days=7";
+
+  const response = await fetch(url);
+  // response.ok is false for HTTP errors like 429 or 500
+  if (!response.ok) {
+    throw new Error("Weather request failed: " + response.status);
+  }
+  return response.json();
+}
+
+// Draw the big current-weather card for the chosen place
+function renderCurrentWeather(place, weather) {
+  const current = weather.current;
+  const units = weather.current_units;
+  const info = getWeatherInfo(current.weather_code);
+
+  // Put the data into the card
+  currentSection.innerHTML =
+    '<h2 class="city-name"></h2>' +
+    '<div class="current-icon"></div>' +
+    '<div class="current-text">' + info.text + "</div>" +
+    '<div class="current-temp">' + current.temperature_2m + " " + units.temperature_2m + "</div>" +
+    '<ul class="current-details">' +
+      '<li>دمای احساسی: <span dir="ltr">' + current.apparent_temperature + " " + units.apparent_temperature + "</span></li>" +
+      '<li>رطوبت: <span dir="ltr">' + current.relative_humidity_2m + " " + units.relative_humidity_2m + "</span></li>" +
+      '<li>سرعت باد: <span dir="ltr">' + current.wind_speed_10m + " " + units.wind_speed_10m + "</span></li>" +
+    "</ul>";
+
+  // City and country come from the server, so set them as plain text, not HTML
+  currentSection.querySelector(".city-name").textContent =
+    place.name + (place.country ? "، " + place.country : "");
+      // Put the weather picture in the card; is_day picks the day or night version of it
+    currentSection.querySelector(".current-icon").appendChild(createWeatherIcon(info, current.is_day));
+
+  currentSection.classList.toggle("night", current.is_day === 0);
+  currentSection.classList.add("visible");
+}
+
 // Build a readable label
 function describePlace(place) {
   return [place.name, place.admin1, place.country]
@@ -39,10 +120,18 @@ function describePlace(place) {
 }
 
 // Called when a city is chosen (by the list, or automatically when there is one result)
-function selectCity(place) {
+async function selectCity(place) {
   cityList.innerHTML = "";
-  console.log("Selected:", place.name, place.latitude, place.longitude);
-  showMessage("شهر انتخاب شد: " + describePlace(place));
+  showMessage("");
+  setLoading(true);
+
+  try {
+    const weather = await fetchWeather(place.latitude, place.longitude);
+
+    renderCurrentWeather(place, weather);
+  } finally {
+    setLoading(false);
+  }
 }
 
 // Show one button per result so the user can pick the right city
@@ -78,6 +167,7 @@ async function handleSubmit(event) {
   // Clear the previous message and city list before a new search
   showMessage("");
   cityList.innerHTML = "";
+  currentSection.classList.remove("visible");
   setLoading(true);
 
   try {
@@ -86,7 +176,7 @@ async function handleSubmit(event) {
     if (results.length === 0) {
       showMessage("شهری با این نام پیدا نشد", true);
     } else if (results.length === 1) {
-      selectCity(results[0]);
+      await selectCity(results[0]);
     } else {
       showMessage("لطفاً یکی از شهرها را انتخاب کنید.");
       renderCityList(results);

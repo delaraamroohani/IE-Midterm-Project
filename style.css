@@ -122,3 +122,58 @@ h1 {
   border-color: var(--primary);
   outline: none;
 }
+
+/* Current-weather card: hidden until JavaScript adds the "visible" class */
+#current-weather {
+  display: none;
+  max-width: 480px;
+  margin: 0 auto 24px;
+  padding: 24px;
+  text-align: center;
+  color: #1f2937;
+  /* Day look is the default: a light sky-blue gradient */
+  background: linear-gradient(160deg, #bfe3ff, #fef3c7);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+/* Show the card once there is data */
+#current-weather.visible {
+  display: block;
+}
+
+/* Night look */
+#current-weather.night {
+  color: #f1f5f9;
+  background: linear-gradient(160deg, #0f172a, #334155);
+}
+
+/* City name at the top of the card */
+.city-name {
+  margin: 0 0 8px;
+}
+
+/* Big weather symbol */
+.current-icon {
+  font-size: 4rem;
+  line-height: 1.2;
+}
+
+/* Persian description of weather */
+.current-text {
+  font-size: 1.25rem;
+}
+
+/* Large temperature number */
+.current-temp {
+  font-size: 3rem;
+  font-weight: bold;
+  direction: ltr;
+}
+
+/* Detail rows */
+.current-details {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
