@@ -31,6 +31,37 @@ async function searchCity(name) {
   return data.results || [];
 }
 
+// Build a readable label
+function describePlace(place) {
+  return [place.name, place.admin1, place.country]
+    .filter(Boolean)
+    .join("، ");
+}
+
+// Called when a city is chosen (by the list, or automatically when there is one result)
+function selectCity(place) {
+  cityList.innerHTML = "";
+  console.log("Selected:", place.name, place.latitude, place.longitude);
+  showMessage("شهر انتخاب شد: " + describePlace(place));
+}
+
+// Show one button per result so the user can pick the right city
+function renderCityList(places) {
+  cityList.innerHTML = "";
+
+  places.forEach(function (place) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = describePlace(place);
+    button.addEventListener("click", function () {
+      selectCity(place);
+    });
+    item.appendChild(button);
+    cityList.appendChild(item);
+  });
+}
+
 // Runs when the form is submitted (button click or Enter key)
 async function handleSubmit(event) {
   // Stop the browser from reloading the page
@@ -54,9 +85,11 @@ async function handleSubmit(event) {
 
     if (results.length === 0) {
       showMessage("شهری با این نام پیدا نشد", true);
+    } else if (results.length === 1) {
+      selectCity(results[0]);
     } else {
-      console.log(results);
-      showMessage(results.length + " نتیجه پیدا شد.");
+      showMessage("لطفاً یکی از شهرها را انتخاب کنید.");
+      renderCityList(results);
     }
   } finally {
     setLoading(false);
